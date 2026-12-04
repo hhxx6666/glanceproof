@@ -51,10 +51,15 @@ test('serves the offline app even without an API key', async t => {
 
 test('passes captured frames to the Responses API and validates returned citations', async t => {
   const calls = [];
+  const cite = { frame: 2, box: { x: 440, y: 170, width: 260, height: 440 }, observation: 'A red mug is beside a notebook.' };
   const decisions = [
-    { action: 'left', text: 'Move left to see the rest of the desk.', evidence: [] },
-    { action: 'answer', text: 'The red mug is beside the notebook.', evidence: [2] },
-    { action: 'answer', text: 'The red mug is beside the notebook.', evidence: [3] },
+    { action: 'left', text: 'Move left to see the rest of the desk.', citations: [] },
+    { action: 'answer', text: 'The red mug is beside the notebook.', citations: [cite] },
+    { action: 'answer', text: 'The red mug is beside the notebook.', citations: [{ ...cite, frame: 3 }] },
+    { action: 'answer', text: 'The red mug is beside the notebook.', citations: [{ ...cite, box: { ...cite.box, x: 900 } }] },
+    { action: 'answer', text: 'The red mug is beside the notebook.', citations: [{ ...cite, observation: sample.question }] },
+    { action: 'answer', text: 'The red mug is beside the notebook.', citations: [] },
+    { action: 'left', text: 'Move left.', citations: [] },
   ];
   const url = await local(t, {
     apiKey: 'test-key',
@@ -68,13 +73,44 @@ test('passes captured frames to the Responses API and validates returned citatio
   });
   assert.equal((await send(url, sample, { Origin: 'https://example.com' })).status, 403);
   assert.equal((await send(url, { ...sample, frames: [] })).status, 400);
+  const duplicate = {
+    ...sample, source: 'demo',
+    frames: [1, 2].map(id => ({ id, view: 'Center', image: sample.frames[0].image })),
+  };
+  assert.equal((await send(url, duplicate)).status, 400);
   const tooMany = Array.from({ length: 5 }, (_, index) => ({ ...sample.frames[0], id: index + 1 }));
   assert.equal((await send(url, { ...sample, frames: tooMany })).status, 400);
   assert.equal((await (await send(url, sample)).json()).action, 'left');
   const followup = { ...sample, frames: [...sample.frames, { ...sample.frames[0], id: 2 }] };
-  assert.deepEqual((await (await send(url, followup)).json()).evidence, [2]);
-  assert.equal((await send(url, followup)).status, 502);
+  const answer = await (await send(url, followup)).json();
+  assert.deepEqual(answer.evidence, [2]);
+  assert.deepEqual(answer.citations, [cite]);
+  for (let i = 0; i < 4; i++) {
+    const invalid = await (await send(url, followup)).json();
+    assert.equal(invalid.action, 'uncertain');
+    assert.equal(invalid.reason, 'invalid_citations');
+    assert.equal(invalid.evidence.length, 0);
+    assert.doesNotMatch(invalid.text, /red mug/);
+  }
+  const atLimit = await (await send(url, { ...followup, lastStep: true })).json();
+  assert.equal(atLimit.action, 'uncertain');
+  assert.equal(atLimit.reason, 'view_limit');
   assert.equal(calls[1].store, false);
   assert.equal(calls[1].input[0].content.filter(item => item.type === 'input_image').length, 2);
-  assert.deepEqual(calls[1].text.format.schema.properties.evidence.items.enum, [1, 2]);
+  assert.deepEqual(calls[1].text.format.schema.properties.citations.items.properties.frame.enum, [1, 2]);
+  assert.deepEqual(calls.at(-1).text.format.schema.properties.action.enum, ['answer', 'uncertain']);
+});
+
+test('distinguishes a model refusal or incomplete analysis from insufficient visual evidence', async t => {
+  const responses = [
+    { output: [{ content: [{ type: 'refusal', refusal: 'Internal message.' }] }] },
+    { status: 'incomplete', output: [] },
+  ];
+  const url = await local(t, { apiKey: 'test-key', fetcher: async () => Response.json(responses.shift()) });
+  for (const reason of ['model_refusal', 'incomplete_response']) {
+    const response = await (await send(url, sample)).json();
+    assert.equal(response.action, 'uncertain');
+    assert.equal(response.reason, reason);
+    assert.deepEqual(response.citations, []);
+  }
 });

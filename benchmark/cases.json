@@ -1,8 +1,1026 @@
-[
-  {"id":"desk-01","category":"occlusion","target":"blue triangle","digit":"7","evidenceViews":["Right"]},
-  {"id":"desk-02","category":"similar objects","target":"blue square","digit":"3","evidenceViews":["Left"]},
-  {"id":"desk-03","category":"target absent","target":"green circle","digit":null,"evidenceViews":[]},
-  {"id":"desk-04","category":"occlusion","target":"red circle","digit":"8","evidenceViews":["Left"]},
-  {"id":"desk-05","category":"target absent","target":"red triangle","digit":null,"evidenceViews":[]},
-  {"id":"desk-06","category":"similar objects","target":"green square","digit":"6","evidenceViews":["Right"]}
-]
+{
+  "version": 2,
+  "seed": 421337,
+  "coordinates": "frame-thousandths",
+  "cases": [
+    {
+      "id": "desk-01",
+      "category": "occlusion",
+      "target": "black diamond",
+      "digit": "5",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 142,
+            "y": 380,
+            "width": 184,
+            "height": 307
+          },
+          "digit": {
+            "x": 214,
+            "y": 497,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-02",
+      "category": "specular glare",
+      "target": "blue square",
+      "digit": "2",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 131,
+            "y": 221,
+            "width": 203,
+            "height": 339
+          },
+          "digit": {
+            "x": 212,
+            "y": 352,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-03",
+      "category": "similar objects",
+      "target": "purple diamond",
+      "digit": "6",
+      "regions": {
+        "Center": {
+          "object": {
+            "x": 119,
+            "y": 305,
+            "width": 159,
+            "height": 266
+          },
+          "digit": {
+            "x": 178,
+            "y": 398,
+            "width": 41,
+            "height": 86
+          }
+        },
+        "Left": {
+          "object": {
+            "x": 116,
+            "y": 172,
+            "width": 162,
+            "height": 271
+          },
+          "digit": {
+            "x": 177,
+            "y": 268,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-04",
+      "category": "target absent",
+      "target": "purple triangle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-05",
+      "category": "occlusion",
+      "target": "blue square",
+      "digit": "9",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 675,
+            "y": 208,
+            "width": 181,
+            "height": 302
+          },
+          "digit": {
+            "x": 745,
+            "y": 320,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-06",
+      "category": "specular glare",
+      "target": "orange square",
+      "digit": "3",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 678,
+            "y": 451,
+            "width": 200,
+            "height": 333
+          },
+          "digit": {
+            "x": 758,
+            "y": 578,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-07",
+      "category": "similar objects",
+      "target": "red diamond",
+      "digit": "4",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 683,
+            "y": 232,
+            "width": 159,
+            "height": 266
+          },
+          "digit": {
+            "x": 742,
+            "y": 328,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-08",
+      "category": "target absent",
+      "target": "orange triangle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-09",
+      "category": "occlusion",
+      "target": "orange diamond",
+      "digit": "5",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 672,
+            "y": 482,
+            "width": 188,
+            "height": 312
+          },
+          "digit": {
+            "x": 745,
+            "y": 602,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-10",
+      "category": "specular glare",
+      "target": "blue diamond",
+      "digit": "0",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 712,
+            "y": 281,
+            "width": 169,
+            "height": 281
+          },
+          "digit": {
+            "x": 777,
+            "y": 383,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-11",
+      "category": "similar objects",
+      "target": "purple triangle",
+      "digit": "2",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 706,
+            "y": 302,
+            "width": 169,
+            "height": 281
+          },
+          "digit": {
+            "x": 770,
+            "y": 438,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-12",
+      "category": "target absent",
+      "target": "purple triangle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-13",
+      "category": "occlusion",
+      "target": "black circle",
+      "digit": "0",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 711,
+            "y": 414,
+            "width": 162,
+            "height": 271
+          },
+          "digit": {
+            "x": 772,
+            "y": 510,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-14",
+      "category": "specular glare",
+      "target": "red circle",
+      "digit": "2",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 698,
+            "y": 482,
+            "width": 188,
+            "height": 312
+          },
+          "digit": {
+            "x": 772,
+            "y": 599,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-15",
+      "category": "similar objects",
+      "target": "black triangle",
+      "digit": "5",
+      "regions": {
+        "Center": {
+          "object": {
+            "x": 127,
+            "y": 294,
+            "width": 172,
+            "height": 286
+          },
+          "digit": {
+            "x": 192,
+            "y": 435,
+            "width": 41,
+            "height": 83
+          }
+        },
+        "Right": {
+          "object": {
+            "x": 683,
+            "y": 174,
+            "width": 203,
+            "height": 339
+          },
+          "digit": {
+            "x": 764,
+            "y": 349,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-16",
+      "category": "target absent",
+      "target": "red square",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-17",
+      "category": "occlusion",
+      "target": "black diamond",
+      "digit": "7",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 669,
+            "y": 510,
+            "width": 181,
+            "height": 302
+          },
+          "digit": {
+            "x": 739,
+            "y": 625,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-18",
+      "category": "specular glare",
+      "target": "purple diamond",
+      "digit": "0",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 148,
+            "y": 255,
+            "width": 181,
+            "height": 302
+          },
+          "digit": {
+            "x": 219,
+            "y": 367,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-19",
+      "category": "similar objects",
+      "target": "black diamond",
+      "digit": "6",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 431,
+            "y": 406,
+            "width": 184,
+            "height": 307
+          },
+          "digit": {
+            "x": 503,
+            "y": 521,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-20",
+      "category": "target absent",
+      "target": "blue circle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-21",
+      "category": "occlusion",
+      "target": "blue diamond",
+      "digit": "5",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 391,
+            "y": 414,
+            "width": 169,
+            "height": 281
+          },
+          "digit": {
+            "x": 455,
+            "y": 518,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-22",
+      "category": "specular glare",
+      "target": "red circle",
+      "digit": "7",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 375,
+            "y": 323,
+            "width": 203,
+            "height": 339
+          },
+          "digit": {
+            "x": 456,
+            "y": 456,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-23",
+      "category": "similar objects",
+      "target": "purple square",
+      "digit": "1",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 408,
+            "y": 339,
+            "width": 178,
+            "height": 297
+          },
+          "digit": {
+            "x": 477,
+            "y": 451,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-24",
+      "category": "target absent",
+      "target": "purple circle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-25",
+      "category": "occlusion",
+      "target": "blue diamond",
+      "digit": "8",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 692,
+            "y": 398,
+            "width": 191,
+            "height": 318
+          },
+          "digit": {
+            "x": 767,
+            "y": 518,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-26",
+      "category": "specular glare",
+      "target": "purple diamond",
+      "digit": "5",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 408,
+            "y": 352,
+            "width": 206,
+            "height": 344
+          },
+          "digit": {
+            "x": 491,
+            "y": 487,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-27",
+      "category": "similar objects",
+      "target": "red circle",
+      "digit": "4",
+      "regions": {
+        "Center": {
+          "object": {
+            "x": 672,
+            "y": 310,
+            "width": 188,
+            "height": 312
+          },
+          "digit": {
+            "x": 745,
+            "y": 430,
+            "width": 41,
+            "height": 81
+          }
+        },
+        "Left": {
+          "object": {
+            "x": 159,
+            "y": 458,
+            "width": 162,
+            "height": 271
+          },
+          "digit": {
+            "x": 220,
+            "y": 557,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-28",
+      "category": "target absent",
+      "target": "black diamond",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-29",
+      "category": "occlusion",
+      "target": "blue circle",
+      "digit": "5",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 405,
+            "y": 323,
+            "width": 197,
+            "height": 328
+          },
+          "digit": {
+            "x": 483,
+            "y": 451,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-30",
+      "category": "specular glare",
+      "target": "black square",
+      "digit": "6",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 144,
+            "y": 268,
+            "width": 169,
+            "height": 281
+          },
+          "digit": {
+            "x": 208,
+            "y": 370,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-31",
+      "category": "similar objects",
+      "target": "red circle",
+      "digit": "5",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 667,
+            "y": 508,
+            "width": 194,
+            "height": 323
+          },
+          "digit": {
+            "x": 744,
+            "y": 633,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-32",
+      "category": "target absent",
+      "target": "blue triangle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-33",
+      "category": "occlusion",
+      "target": "purple triangle",
+      "digit": "8",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 667,
+            "y": 352,
+            "width": 184,
+            "height": 307
+          },
+          "digit": {
+            "x": 739,
+            "y": 503,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-34",
+      "category": "specular glare",
+      "target": "purple triangle",
+      "digit": "4",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 697,
+            "y": 380,
+            "width": 191,
+            "height": 318
+          },
+          "digit": {
+            "x": 772,
+            "y": 542,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-35",
+      "category": "similar objects",
+      "target": "green triangle",
+      "digit": "7",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 81,
+            "y": 154,
+            "width": 194,
+            "height": 323
+          },
+          "digit": {
+            "x": 158,
+            "y": 318,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-36",
+      "category": "target absent",
+      "target": "purple triangle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-37",
+      "category": "occlusion",
+      "target": "orange diamond",
+      "digit": "8",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 97,
+            "y": 362,
+            "width": 188,
+            "height": 312
+          },
+          "digit": {
+            "x": 170,
+            "y": 479,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-38",
+      "category": "specular glare",
+      "target": "orange circle",
+      "digit": "5",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 700,
+            "y": 286,
+            "width": 169,
+            "height": 281
+          },
+          "digit": {
+            "x": 764,
+            "y": 391,
+            "width": 41,
+            "height": 83
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-39",
+      "category": "similar objects",
+      "target": "black triangle",
+      "digit": "4",
+      "regions": {
+        "Center": {
+          "object": {
+            "x": 411,
+            "y": 391,
+            "width": 188,
+            "height": 312
+          },
+          "digit": {
+            "x": 484,
+            "y": 549,
+            "width": 41,
+            "height": 81
+          }
+        },
+        "Right": {
+          "object": {
+            "x": 97,
+            "y": 469,
+            "width": 172,
+            "height": 286
+          },
+          "digit": {
+            "x": 162,
+            "y": 609,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-40",
+      "category": "target absent",
+      "target": "black triangle",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-41",
+      "category": "occlusion",
+      "target": "black triangle",
+      "digit": "0",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 412,
+            "y": 234,
+            "width": 178,
+            "height": 297
+          },
+          "digit": {
+            "x": 481,
+            "y": 380,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-42",
+      "category": "specular glare",
+      "target": "red diamond",
+      "digit": "6",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 408,
+            "y": 188,
+            "width": 159,
+            "height": 266
+          },
+          "digit": {
+            "x": 467,
+            "y": 281,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-43",
+      "category": "similar objects",
+      "target": "black circle",
+      "digit": "9",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 88,
+            "y": 466,
+            "width": 206,
+            "height": 344
+          },
+          "digit": {
+            "x": 170,
+            "y": 599,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-44",
+      "category": "target absent",
+      "target": "red square",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-45",
+      "category": "occlusion",
+      "target": "blue square",
+      "digit": "7",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 705,
+            "y": 469,
+            "width": 169,
+            "height": 281
+          },
+          "digit": {
+            "x": 769,
+            "y": 573,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-46",
+      "category": "specular glare",
+      "target": "black diamond",
+      "digit": "7",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 98,
+            "y": 161,
+            "width": 181,
+            "height": 302
+          },
+          "digit": {
+            "x": 169,
+            "y": 276,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-47",
+      "category": "similar objects",
+      "target": "red circle",
+      "digit": "4",
+      "regions": {
+        "Right": {
+          "object": {
+            "x": 669,
+            "y": 518,
+            "width": 188,
+            "height": 312
+          },
+          "digit": {
+            "x": 742,
+            "y": 638,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-48",
+      "category": "target absent",
+      "target": "purple diamond",
+      "digit": null,
+      "regions": {}
+    },
+    {
+      "id": "desk-49",
+      "category": "occlusion",
+      "target": "black square",
+      "digit": "4",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 136,
+            "y": 464,
+            "width": 162,
+            "height": 271
+          },
+          "digit": {
+            "x": 197,
+            "y": 562,
+            "width": 41,
+            "height": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-50",
+      "category": "specular glare",
+      "target": "blue circle",
+      "digit": "3",
+      "regions": {
+        "Left": {
+          "object": {
+            "x": 112,
+            "y": 169,
+            "width": 191,
+            "height": 318
+          },
+          "digit": {
+            "x": 188,
+            "y": 289,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-51",
+      "category": "similar objects",
+      "target": "orange triangle",
+      "digit": "6",
+      "regions": {
+        "Center": {
+          "object": {
+            "x": 103,
+            "y": 247,
+            "width": 159,
+            "height": 266
+          },
+          "digit": {
+            "x": 162,
+            "y": 372,
+            "width": 41,
+            "height": 86
+          }
+        },
+        "Left": {
+          "object": {
+            "x": 417,
+            "y": 190,
+            "width": 206,
+            "height": 344
+          },
+          "digit": {
+            "x": 500,
+            "y": 365,
+            "width": 41,
+            "height": 86
+          }
+        }
+      }
+    },
+    {
+      "id": "desk-52",
+      "category": "target absent",
+      "target": "black circle",
+      "digit": null,
+      "regions": {}
+    }
+  ]
+}

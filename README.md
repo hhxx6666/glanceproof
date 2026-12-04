@@ -23,7 +23,9 @@ Copy `.env.example` to `.env`, set `OPENAI_API_KEY`, and restart the server. The
 - In **Tabletop demo**, select **GPT** to let the model pick between the remaining desk views. In **Offline demo policy**, a deterministic rule uses the fixture’s field of view. The three predefined targets start outside the first frame.
 - In **Webcam**, turn on the camera, enter a question, and click **Capture & ask**. When GPT requests a different angle, move the camera and click **Capture next frame**. The run allows up to four captured views.
 
-The server listens on loopback. The webcam preview runs locally. GPT runs send selected captures to the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/images-vision); the API key stays on the server. The app keeps frames in memory until the run is cleared or the page closes. An exported run contains those images. Frame citations link to the model’s claimed evidence for human inspection.
+The server listens on loopback. The webcam preview runs locally. GPT runs send selected captures to the OpenAI Responses API. The API key stays on the server. The app keeps frames in memory until the run is cleared or the page closes. An exported run contains those images. [OpenAI image inputs](https://developers.openai.com/api/docs/guides/images-vision)
+
+GPT answers cite a frame, highlight a region, and show the observation behind the answer. Select a citation to inspect the marked area. The server checks that citations refer to captured frames and valid regions, and abstains when those checks fail. The highlighted region and observation are the model’s claims for review. The benchmark checks them against known annotations.
 
 ## Run the tests
 
@@ -31,9 +33,9 @@ The server listens on loopback. The webcam preview runs locally. GPT runs send s
 node --test
 ```
 
-The tests cover all three offline targets, the bounded camera request, and citation validation against a stubbed OpenAI response.
+The tests cover the three offline targets, response bounds, malformed citations, and the benchmark against scripted API responses.
 
-Run the [blind tabletop benchmark](benchmark/README.md) to measure supported answers, correct abstentions and wrong-frame citations on six held-out scenes with occlusions, similar objects and absent targets.
+The 52-scene benchmark compares single-frame, fixed three-view, and active view selection on occlusion, glare, similar objects, and absent targets. It reports answer accuracy, abstention, citation errors, moves, and token usage. [Run the benchmark](benchmark/README.md)
 
 ## Related work
 

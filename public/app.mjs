@@ -4,6 +4,7 @@ const byId = id => document.getElementById(id);
 const canvas = byId('desk');
 const video = byId('video');
 const review = byId('review');
+const regions = byId('review-regions');
 const engine = byId('engine');
 const actionButton = byId('run');
 const question = byId('question');
@@ -19,6 +20,7 @@ let source = 'demo';
 let task = TASKS[0];
 let session;
 let selectedFrame;
+let selectedCitation;
 let pose = VIEWS[1];
 let cameraVersion = 0;
 let opening = false;
@@ -65,6 +67,20 @@ function updateView() {
   } else {
     review.removeAttribute('src');
   }
+  const citations = selectedCitation ? [selectedCitation] : session?.decision?.citations ?? [];
+  const boxes = citations.filter(citation => citation.frame === selectedFrame?.id);
+  regions.toggleAttribute('hidden', boxes.length === 0);
+  if (boxes.length) {
+    const { width, height } = selectedFrame;
+    regions.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    regions.replaceChildren(...boxes.map(({ box }) => {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      for (const [name, size] of [['x', width], ['y', height], ['width', width], ['height', height]]) {
+        rect.setAttribute(name, box[name] * size / 1000);
+      }
+      return rect;
+    }));
+  }
   byId('view-label').textContent = selectedFrame
     ? `Frame ${selectedFrame.id} · ${selectedFrame.view}`
     : source === 'demo' ? `${viewName(pose)} view` : stream ? 'Live preview' : 'Camera off';
@@ -105,7 +121,11 @@ function updateLog() {
     const item = element('li');
     if (event.frame) {
       const frame = event.frame;
-      const node = button('', () => { selectedFrame = frame; updateView(); }, 'frame');
+      const node = button('', () => {
+        selectedCitation = undefined;
+        selectedFrame = frame;
+        updateView();
+      }, 'frame');
       node.dataset.frame = frame.id;
       const title = element('strong', `Frame ${frame.id} · ${frame.view}`);
       const photo = element('img');
@@ -130,14 +150,19 @@ function updateLog() {
   const result = byId('result');
   result.replaceChildren();
   if (session?.decision) {
-    const { action, text, evidence } = session.decision;
+    const { action, text, evidence, citations, reason } = session.decision;
     const title = moves[action] ?? { answer: 'Answer', uncertain: 'Insufficient evidence', stopped: 'Run stopped' }[action];
-    result.append(element('strong', title), element('p', text));
-    for (const id of evidence) {
-      result.append(button(`View evidence · Frame ${id}`, () => {
-        selectedFrame = session.frames.find(frame => frame.id === id);
+    const heading = reason === 'model_refusal' ? 'Model declined' : title;
+    result.append(element('strong', heading), element('p', text));
+    for (const citation of citations ?? evidence.map(frame => ({ frame }))) {
+      const note = element('div', '', 'citation');
+      note.append(button(`View evidence · Frame ${citation.frame}`, () => {
+        selectedCitation = citation.box ? citation : undefined;
+        selectedFrame = session.frames.find(frame => frame.id === citation.frame);
         updateView();
       }, 'evidence'));
+      if (citation.observation) note.append(element('p', citation.observation));
+      result.append(note);
     }
   }
   updateView();
@@ -148,6 +173,7 @@ function reset() {
   session?.abort.abort();
   session = undefined;
   selectedFrame = undefined;
+  selectedCitation = undefined;
   pose = VIEWS[1];
   drawDesk(canvas, pose);
   showError('');
@@ -248,7 +274,9 @@ function capture(run) {
     captureCanvas.getContext('2d').drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
     image = captureCanvas.toDataURL('image/jpeg', 0.8);
   }
-  const frame = { id: run.frames.length + 1, image, view: desk ? viewName(pose) : 'Webcam', pose: desk ? pose : null };
+  const imageCanvas = desk ? canvas : captureCanvas;
+  const frame = { id: run.frames.length + 1, image, view: desk ? viewName(pose) : 'Webcam', pose: desk ? pose : null,
+    width: imageCanvas.width, height: imageCanvas.height };
   run.frames.push(frame);
   run.events.push({ frame });
   updateLog();
@@ -272,6 +300,7 @@ function finish(run, decision) {
   run.decision = decision;
   run.waiting = false;
   run.status = 'done';
+  selectedCitation = undefined;
   if (decision.evidence.length) selectedFrame = run.frames.find(frame => frame.id === decision.evidence[0]);
   updateLog();
 }
