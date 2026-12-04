@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { loadEnvFile } from 'node:process';
@@ -7,7 +8,10 @@ import { makeServer } from '../server.mjs';
 
 const moves = { left: 'Left', right: 'Right' };
 const views = ['Center', 'Left', 'Right'];
-const modes = ['single', 'fixed', 'active'];
+const sequentialModes = ['fixed-order', 'random', 'active'];
+const modes = ['single', 'fixed', ...sequentialModes];
+const defaultViewBudget = 2;
+const defaultRandomSeed = 38937;
 const counters = [
   'correctAnswer', 'groundedAnswer', 'correctAbstention', 'appropriateAbstention', 'missedTarget', 'falseAnswer', 'wrongAnswer',
   'wrongFrame', 'wrongRegion', 'wrongObservation', 'badCitation', 'unparsedAnswer', 'unsupportedAnswer',
@@ -59,8 +63,9 @@ export function score(caseInfo, decision, frames) {
 
 const readFrame = (id, view) => readFile(new URL(`./.generated/frames/${id}/${view.toLowerCase()}.jpg`, import.meta.url));
 
-async function loadFrames(cases, selectedModes) {
-  const frameViews = selectedModes.every(mode => mode === 'single') ? ['Center'] : views;
+async function loadFrames(cases, selectedModes, viewBudget) {
+  const needsSides = selectedModes.includes('fixed') || (viewBudget > 1 && selectedModes.some(mode => sequentialModes.includes(mode)));
+  const frameViews = needsSides ? views : ['Center'];
   const frames = new Map();
   try {
     for (const { id } of cases) {
@@ -78,7 +83,13 @@ async function loadFrames(cases, selectedModes) {
   return (id, view) => frames.get(`${id}/${view}`);
 }
 
-export async function runCase(caseInfo, decide, mode, loadFrame = readFrame) {
+function randomOrder(caseId, seed) {
+  const digest = createHash('sha256').update(String(seed)).update('\0').update(caseId).digest();
+  return (digest[0] & 1) === 0 ? ['Left', 'Right'] : ['Right', 'Left'];
+}
+
+export async function runCase(caseInfo, decide, mode, loadFrame = readFrame,
+  { viewBudget = defaultViewBudget, randomSeed = defaultRandomSeed } = {}) {
   const started = performance.now();
   const frames = [];
   const decisions = [];
@@ -106,12 +117,15 @@ export async function runCase(caseInfo, decide, mode, loadFrame = readFrame) {
       await capture('Left');
       await capture('Right');
     }
-    let decision = await examine(mode !== 'active');
-    while (mode === 'active' && frames.length < 3) {
-      const view = moves[decision.action];
-      if (!view || frames.some(frame => frame.view === view)) break;
+    const budget = sequentialModes.includes(mode) ? viewBudget : frames.length;
+    const order = mode === 'random' ? randomOrder(caseInfo.id, randomSeed) : ['Left', 'Right'];
+    let decision = await examine(frames.length >= budget);
+    while (frames.length < budget && moves[decision.action]) {
+      // The same model decides whether to request another observation in each sequential protocol.
+      const view = mode === 'active' ? moves[decision.action] : order[frames.length - 1];
+      if (frames.some(frame => frame.view === view)) break;
       await capture(view);
-      decision = await examine(frames.length === 3);
+      decision = await examine(frames.length >= budget);
     }
     outcome = score(caseInfo, decision, frames);
   } catch (error) {
@@ -151,6 +165,7 @@ function summarize(results, prices) {
   }
   const totals = Object.fromEntries(['requests', 'imagesSent', 'moves', 'elapsedMs'].map(key =>
     [key, results.reduce((sum, item) => sum + item[key], 0)]));
+  const viewsCaptured = results.reduce((sum, item) => sum + item.views.length, 0);
   const estimatedUsd = prices && totals.requests === tokens.reportedRequests
     ? ((tokens.inputTokens - tokens.cachedInputTokens) * prices.input
       + tokens.cachedInputTokens * prices.cachedInput + tokens.outputTokens * prices.output) / 1_000_000
@@ -172,14 +187,24 @@ function summarize(results, prices) {
       appropriateAbstentionRate: rate(counts.appropriateAbstention, withoutEvidence),
       badCitationRate: rate(counts.badCitation, answers.length),
     },
-    totals: { ...totals, tokens, estimatedUsd },
+    means: {
+      views: rate(viewsCaptured, results.length),
+      requests: rate(totals.requests, results.length),
+      imagesSent: rate(totals.imagesSent, results.length),
+    },
+    totals: { ...totals, views: viewsCaptured, tokens, estimatedUsd },
   };
 }
 
 export async function benchmark(apiKey, model, fetcher, options = {}) {
-  const { modes: selectedModes = modes, prices = null } = options;
+  const { modes: selectedModes = modes, prices = null,
+    viewBudget = defaultViewBudget, randomSeed = defaultRandomSeed } = options;
+  if (!Number.isInteger(viewBudget) || viewBudget < 1 || viewBudget > 3) {
+    throw new Error('The sequential view budget must be 1, 2, or 3.');
+  }
+  if (!Number.isSafeInteger(randomSeed)) throw new Error('The random seed must be an integer.');
   const { cases, version, seed, coordinates } = JSON.parse(await readFile(new URL('./cases.json', import.meta.url), 'utf8'));
-  const loadFrame = options.loadFrame ?? await loadFrames(cases, selectedModes);
+  const loadFrame = options.loadFrame ?? await loadFrames(cases, selectedModes, viewBudget);
   const server = makeServer({ apiKey, model, fetcher });
   const comparisons = {};
   try {
@@ -200,7 +225,8 @@ export async function benchmark(apiKey, model, fetcher, options = {}) {
     // Run each protocol on the same fixtures with no conversation carried across calls.
     for (const mode of selectedModes) {
       const results = [];
-      for (const caseInfo of cases) results.push(await runCase(caseInfo, decide, mode, loadFrame));
+      for (const caseInfo of cases) results.push(await runCase(caseInfo, decide, mode, loadFrame,
+        { viewBudget, randomSeed }));
       const categories = [...new Set(cases.map(item => item.category))];
       comparisons[mode] = {
         ...summarize(results, prices),
@@ -212,20 +238,32 @@ export async function benchmark(apiKey, model, fetcher, options = {}) {
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
-  return { model, dataset: { version, seed, coordinates, cases: cases.length }, pricesPerMillionTokens: prices, comparisons };
+  return {
+    model, dataset: { version, seed, coordinates, cases: cases.length },
+    protocol: { sequentialViewBudget: viewBudget, randomSeed },
+    pricesPerMillionTokens: prices, comparisons,
+  };
 }
 
 function settings() {
   const { values } = parseArgs({
     options: {
       mode: { type: 'string' },
+      'view-budget': { type: 'string' },
+      'random-seed': { type: 'string' },
       'input-usd-per-million': { type: 'string' },
       'cached-input-usd-per-million': { type: 'string' },
       'output-usd-per-million': { type: 'string' },
     },
   });
   if (values.mode !== undefined && !modes.includes(values.mode)) {
-    throw new Error('--mode must be single, fixed, or active.');
+    throw new Error(`--mode must be one of ${modes.join(', ')}.`);
+  }
+  if (values['view-budget'] !== undefined && !/^[123]$/.test(values['view-budget'])) {
+    throw new Error('--view-budget must be 1, 2, or 3.');
+  }
+  if (values['random-seed'] !== undefined && !/^-?\d+$/.test(values['random-seed'])) {
+    throw new Error('--random-seed must be an integer.');
   }
   const rawPrices = [values['input-usd-per-million'], values['cached-input-usd-per-million'], values['output-usd-per-million']];
   const [input, cachedInput, output] = rawPrices.map(value => Number(value?.trim() || NaN));
@@ -233,7 +271,12 @@ function settings() {
   if (configured && ![input, cachedInput, output].every(value => Number.isFinite(value) && value >= 0)) {
     throw new Error('Supply all three nonnegative token prices to estimate cost.');
   }
-  return { modes: values.mode ? [values.mode] : modes, prices: configured ? { input, cachedInput, output } : null };
+  return {
+    modes: values.mode ? [values.mode] : modes,
+    viewBudget: Number(values['view-budget'] ?? defaultViewBudget),
+    randomSeed: Number(values['random-seed'] ?? defaultRandomSeed),
+    prices: configured ? { input, cachedInput, output } : null,
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { benchmark, readAnswerDigit, score } from '../benchmark/run.mjs';
+import { benchmark, readAnswerDigit, runCase, score } from '../benchmark/run.mjs';
 
 const center = { id: 1, view: 'Center' };
 const right = { id: 2, view: 'Right' };
@@ -51,10 +51,11 @@ test('scores one printed digit inside a sentence and flags ambiguity', () => {
   assert.equal(score(occluded, { ...verbose, text: 'Frame 2 shows 7' }, [center, right]).result, 'unparsedAnswer');
 });
 
-test('defines 52 scenes with balanced categories and bounded evidence regions', async () => {
-  const { version, seed, cases } = JSON.parse(await readFile(new URL('../benchmark/cases.json', import.meta.url), 'utf8'));
-  assert.equal(version, 2);
+test('defines balanced shared-layout scenes and projects evidence from one target position', async () => {
+  const { version, seed, scene, cases } = JSON.parse(await readFile(new URL('../benchmark/cases.json', import.meta.url), 'utf8'));
+  assert.equal(version, 3);
   assert.equal(seed, 421337);
+  assert.deepEqual(scene, { width: 1120, frameWidth: 640, frameHeight: 384, viewLeft: { Center: 240, Left: 0, Right: 480 } });
   assert.equal(cases.length, 52);
   for (const category of ['occlusion', 'specular glare', 'similar objects', 'target absent']) {
     assert.equal(cases.filter(item => item.category === category).length, 13);
@@ -62,9 +63,27 @@ test('defines 52 scenes with balanced categories and bounded evidence regions', 
   for (const item of cases) {
     const views = Object.keys(item.regions);
     assert.equal(views.length === 0, item.digit === null);
-    if (['occlusion', 'specular glare'].includes(item.category)) assert.ok(!views.includes('Center'));
+    assert.equal(item.worldBoxes === null, item.digit === null);
+    if (!item.worldBoxes) continue;
+    const [left, , right] = item.worldBoxes.object;
+    const centerLeft = scene.viewLeft.Center;
+    assert.ok(right > centerLeft && left < centerLeft + scene.frameWidth, 'The center frame must show a cue');
+    const hiddenInCenter = ['occlusion', 'specular glare'].includes(item.category);
+    const expectedViews = Object.entries(scene.viewLeft)
+      .filter(([name, x]) => left >= x && right <= x + scene.frameWidth && !(name === 'Center' && hiddenInCenter))
+      .map(([name]) => name);
+    assert.deepEqual(views, expectedViews);
+    assert.equal(views.filter(view => view !== 'Center').length, 1);
     for (const [view, { object, digit }] of Object.entries(item.regions)) {
-      assert.ok(['Center', 'Left', 'Right'].includes(view));
+      for (const [name, box] of Object.entries({ object, digit })) {
+        const [x1, y1, x2, y2] = item.worldBoxes[name];
+        assert.deepEqual(box, {
+          x: Math.round((x1 - scene.viewLeft[view]) * 1000 / scene.frameWidth),
+          y: Math.round(y1 * 1000 / scene.frameHeight),
+          width: Math.round((x2 - x1) * 1000 / scene.frameWidth),
+          height: Math.round((y2 - y1) * 1000 / scene.frameHeight),
+        });
+      }
       assert.ok(digit.x >= object.x && digit.y >= object.y);
       assert.ok(digit.x + digit.width <= object.x + object.width);
       assert.ok(digit.y + digit.height <= object.y + object.height);
@@ -87,19 +106,19 @@ test('generates 156 unique JPEGs', { skip: !testGeneratedFrames }, async () => {
   assert.equal(hashes.size, 156);
 });
 
-test('compares three protocols through the normal API without sending annotations', async () => {
+test('compares five protocols through the normal API without sending annotations', async () => {
   let requests = 0;
   const prices = { input: 1, cachedInput: 0.25, output: 2 };
   // The mocked API checks how images are sent. The generated-frame job uses real JPEGs through the same path.
   const loadFrame = testGeneratedFrames ? undefined : async () => Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
   const report = await benchmark('test-key', 'test-model', async (_url, options) => {
     const payload = JSON.parse(options.body);
-    for (const key of ['regions', 'category', 'desk-01', 'specular glare']) assert.ok(!options.body.includes(key));
+    for (const key of ['regions', 'worldBoxes', 'category', 'desk-01', 'specular glare']) assert.ok(!options.body.includes(key));
     const content = payload.input[0].content;
     assert.match(content[0].text, /^Question: What digit/);
     assert.match(content[2].image_url, /^data:image\/jpeg;base64,\/9j\//);
     const actions = payload.text.format.schema.properties.action.enum;
-    const action = actions.find(candidate => ['left', 'right'].includes(candidate)) ?? 'uncertain';
+    const action = actions.includes('right') ? 'right' : actions.includes('left') ? 'left' : 'uncertain';
     const decisions = { action, text: 'No visible digit yet.', citations: [] };
     requests++;
     return Response.json({
@@ -108,10 +127,12 @@ test('compares three protocols through the normal API without sending annotation
       output: [{ content: [{ type: 'output_text', text: JSON.stringify(decisions) }] }],
     });
   }, { prices, loadFrame });
-  assert.equal(requests, 260);
-  assert.deepEqual(report.dataset, { version: 2, seed: 421337, coordinates: 'frame-thousandths', cases: 52 });
+  assert.equal(requests, 416);
+  assert.deepEqual(report.dataset, { version: 3, seed: 421337, coordinates: 'frame-thousandths', cases: 52 });
+  assert.deepEqual(report.protocol, { sequentialViewBudget: 2, randomSeed: 38937 });
   for (const [protocol, [calls, images, moves]] of Object.entries({
-    single: [52, 52, 0], fixed: [52, 156, 104], active: [156, 312, 104],
+    single: [52, 52, 0], fixed: [52, 156, 104],
+    'fixed-order': [104, 156, 52], random: [104, 156, 52], active: [104, 156, 52],
   })) {
     const summary = report.comparisons[protocol];
     assert.equal(summary.answerable, 39);
@@ -123,6 +144,8 @@ test('compares three protocols through the normal API without sending annotation
     assert.equal(summary.rates.groundedAccuracy, 0);
     assert.equal(summary.rates.badCitationRate, null);
     assert.equal(summary.totals.requests, calls);
+    assert.equal(summary.means.views, 1 + moves / 52);
+    assert.equal(summary.means.requests, calls / 52);
     assert.equal(summary.totals.imagesSent, images);
     assert.equal(summary.totals.moves, moves);
     assert.equal(summary.totals.tokens.inputTokens, calls * 100);
@@ -130,4 +153,23 @@ test('compares three protocols through the normal API without sending annotation
     assert.equal(summary.totals.estimatedUsd, calls * 90 / 1_000_000);
     assert.equal(summary.results[0].decisions[0].model, 'test-model-snapshot');
   }
+  assert.ok(report.comparisons['fixed-order'].results.every(result => result.views[1] === 'Left'));
+  assert.ok(report.comparisons.active.results.every(result => result.views[1] === 'Right'));
+  assert.deepEqual(new Set(report.comparisons.random.results.map(result => result.views[1])), new Set(['Left', 'Right']));
+});
+
+test('keeps seeded random view choices repeatable and never exceeds the sequential budget', async () => {
+  const comparisons = [];
+  const chooseRight = async ({ lastStep }) => ({ action: lastStep ? 'uncertain' : 'right' });
+  const loadFrame = async () => Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  const run = (mode, viewBudget, randomSeed) => runCase({ id: 'desk-13', ...occluded }, chooseRight,
+    mode, loadFrame, { viewBudget, randomSeed });
+  for (const seed of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    const first = await run('random', 2, seed);
+    assert.deepEqual(first.views, (await run('random', 2, seed)).views);
+    comparisons.push(first.views[1]);
+  }
+  assert.deepEqual(new Set(comparisons), new Set(['Left', 'Right']));
+  assert.deepEqual((await run('active', 1, 0)).views, ['Center']);
+  assert.deepEqual((await run('fixed-order', 3, 0)).views, ['Center', 'Left', 'Right']);
 });

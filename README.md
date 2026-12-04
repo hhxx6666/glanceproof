@@ -35,7 +35,7 @@ node --test
 
 The Node-only tests cover the three offline targets, response bounds, malformed citations, and the benchmark protocols against scripted API responses. The benchmark guide explains how to generate and test the full set of frames. [Generate benchmark frames](benchmark/README.md#run-the-comparison)
 
-The 52-scene benchmark compares single-frame, fixed three-view, and active view selection on occlusion, glare, similar objects, and absent targets. It reports answer accuracy, abstention, citation errors, moves, and token usage. [Run the benchmark](benchmark/README.md)
+In the 52-scene benchmark, the views share one tabletop layout. Active view selection, fixed-order capture, and seeded random capture share the same movement budget. The report also includes single-frame and fixed three-frame baselines, along with answer accuracy, abstention, citation errors, mean captures and requests, and token usage. [Run the benchmark](benchmark/README.md)
 
 ## Related work
 
