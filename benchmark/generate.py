@@ -69,7 +69,7 @@ def distractors(target, count, rng):
 
 def render_scene(number, category, rng, font):
     scene_id = f"desk-{number:02d}"
-    folder = ROOT / "frames" / scene_id
+    folder = ROOT / ".generated" / "frames" / scene_id
     folder.mkdir(parents=True, exist_ok=True)
     target = (rng.choice(tuple(COLORS)), rng.choice(SHAPES))
     digit = None if category == "target absent" else str(rng.randrange(10))

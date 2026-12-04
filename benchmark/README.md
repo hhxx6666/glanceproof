@@ -6,6 +6,13 @@ The model receives the question, JPEGs, and captured view names through GlancePr
 
 ## Run the comparison
 
+Generate the frames from the repository root with Python 3.10 or later. The dependency list is pinned to Pillow 13.0.0.
+
+```sh
+python -m pip install -r benchmark/requirements.txt
+python benchmark/generate.py
+```
+
 With Node.js 22 or later, set `OPENAI_API_KEY` in the environment or the repository’s `.env`. Set `OPENAI_MODEL` to compare a specific Responses API model or snapshot.
 
 ```sh
@@ -41,6 +48,6 @@ Monetary cost is optional. Supply your model’s input, cached input, and output
 
 ## Reproduce the fixtures
 
-`cases.json` is the answer key, `frames/` contains the JPEGs, and `generate.py` draws them from seed `421337`. The benchmark needs only Node to read the bundled fixtures. To regenerate them with Python and Pillow 13.0.0, run `python benchmark/generate.py` from the repository root.
+`cases.json` is the tracked answer key. The generator draws the scenes and their evidence regions from seed `421337` and places 156 JPEGs in the ignored `benchmark/.generated/frames/` directory. The benchmark checks the required files before making API requests.
 
-`node --test` checks the entire dataset and exercises all three protocols against scripted API responses. A live model run requires an API key and has its own report.
+`node --test` checks the answer key and exercises all three protocols against scripted API responses. To test with the generated images, set `GLANCEPROOF_TEST_FRAMES=1` before running `node --test`. CI also generates the images, verifies the tracked answer key, and exercises all three protocols with the generated frames.

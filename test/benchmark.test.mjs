@@ -12,6 +12,7 @@ const occluded = { digit: '7', target: 'blue triangle', regions: { Right: { obje
 const absent = { digit: null, target: 'blue triangle', regions: {} };
 const cite = { frame: 2, box: object, observation: 'blue triangle: 7' };
 const answer = { action: 'answer', text: '7.', citations: [cite] };
+const testGeneratedFrames = process.env.GLANCEPROOF_TEST_FRAMES === '1';
 
 test('separates a correct digit from a correct frame, region, and observation', () => {
   const frames = [center, right];
@@ -50,7 +51,7 @@ test('scores one printed digit inside a sentence and flags ambiguity', () => {
   assert.equal(score(occluded, { ...verbose, text: 'Frame 2 shows 7' }, [center, right]).result, 'unparsedAnswer');
 });
 
-test('ships 52 scenes of unique JPEGs with balanced categories and bounded regions', async () => {
+test('defines 52 scenes with balanced categories and bounded evidence regions', async () => {
   const { version, seed, cases } = JSON.parse(await readFile(new URL('../benchmark/cases.json', import.meta.url), 'utf8'));
   assert.equal(version, 2);
   assert.equal(seed, 421337);
@@ -58,7 +59,6 @@ test('ships 52 scenes of unique JPEGs with balanced categories and bounded regio
   for (const category of ['occlusion', 'specular glare', 'similar objects', 'target absent']) {
     assert.equal(cases.filter(item => item.category === category).length, 13);
   }
-  const hashes = new Set();
   for (const item of cases) {
     const views = Object.keys(item.regions);
     assert.equal(views.length === 0, item.digit === null);
@@ -70,9 +70,17 @@ test('ships 52 scenes of unique JPEGs with balanced categories and bounded regio
       assert.ok(digit.y + digit.height <= object.y + object.height);
       assert.ok(object.x >= 0 && object.y >= 0 && object.x + object.width <= 1000 && object.y + object.height <= 1000);
     }
+  }
+});
+
+test('generates 156 unique JPEGs', { skip: !testGeneratedFrames }, async () => {
+  const { cases } = JSON.parse(await readFile(new URL('../benchmark/cases.json', import.meta.url), 'utf8'));
+  const hashes = new Set();
+  for (const item of cases) {
     for (const view of ['center', 'left', 'right']) {
-      const image = await readFile(new URL(`../benchmark/frames/${item.id}/${view}.jpg`, import.meta.url));
+      const image = await readFile(new URL(`../benchmark/.generated/frames/${item.id}/${view}.jpg`, import.meta.url));
       assert.equal(image.readUInt16BE(), 0xffd8);
+      assert.equal(image.readUInt16BE(image.length - 2), 0xffd9);
       hashes.add(createHash('sha256').update(image).digest('hex'));
     }
   }
@@ -82,6 +90,8 @@ test('ships 52 scenes of unique JPEGs with balanced categories and bounded regio
 test('compares three protocols through the normal API without sending annotations', async () => {
   let requests = 0;
   const prices = { input: 1, cachedInput: 0.25, output: 2 };
+  // The mocked API checks how images are sent. The generated-frame job uses real JPEGs through the same path.
+  const loadFrame = testGeneratedFrames ? undefined : async () => Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
   const report = await benchmark('test-key', 'test-model', async (_url, options) => {
     const payload = JSON.parse(options.body);
     for (const key of ['regions', 'category', 'desk-01', 'specular glare']) assert.ok(!options.body.includes(key));
@@ -97,7 +107,7 @@ test('compares three protocols through the normal API without sending annotation
       usage: { input_tokens: 100, input_tokens_details: { cached_tokens: 40 }, output_tokens: 10 },
       output: [{ content: [{ type: 'output_text', text: JSON.stringify(decisions) }] }],
     });
-  }, { prices });
+  }, { prices, loadFrame });
   assert.equal(requests, 260);
   assert.deepEqual(report.dataset, { version: 2, seed: 421337, coordinates: 'frame-thousandths', cases: 52 });
   for (const [protocol, [calls, images, moves]] of Object.entries({

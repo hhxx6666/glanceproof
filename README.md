@@ -33,7 +33,7 @@ GPT answers cite a frame, highlight a region, and show the observation behind th
 node --test
 ```
 
-The tests cover the three offline targets, response bounds, malformed citations, and the benchmark against scripted API responses.
+The Node-only tests cover the three offline targets, response bounds, malformed citations, and the benchmark protocols against scripted API responses. The benchmark guide explains how to generate and test the full set of frames. [Generate benchmark frames](benchmark/README.md#run-the-comparison)
 
 The 52-scene benchmark compares single-frame, fixed three-view, and active view selection on occlusion, glare, similar objects, and absent targets. It reports answer accuracy, abstention, citation errors, moves, and token usage. [Run the benchmark](benchmark/README.md)
 

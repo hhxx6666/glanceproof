@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeServer } from '../server.mjs';
 
 const moves = { left: 'Left', right: 'Right' };
+const views = ['Center', 'Left', 'Right'];
 const modes = ['single', 'fixed', 'active'];
 const counters = [
   'correctAnswer', 'groundedAnswer', 'correctAbstention', 'appropriateAbstention', 'missedTarget', 'falseAnswer', 'wrongAnswer',
@@ -56,7 +57,28 @@ export function score(caseInfo, decision, frames) {
   return { result: badCitation ? 'unsupportedAnswer' : 'groundedAnswer', correctAnswer: true, ...notes };
 }
 
-export async function runCase(caseInfo, decide, mode) {
+const readFrame = (id, view) => readFile(new URL(`./.generated/frames/${id}/${view.toLowerCase()}.jpg`, import.meta.url));
+
+async function loadFrames(cases, selectedModes) {
+  const frameViews = selectedModes.every(mode => mode === 'single') ? ['Center'] : views;
+  const frames = new Map();
+  try {
+    for (const { id } of cases) {
+      for (const view of frameViews) {
+        const image = await readFrame(id, view);
+        if (image.length < 4 || image.readUInt16BE() !== 0xffd8 || image.readUInt16BE(image.length - 2) !== 0xffd9) {
+          throw new Error(`${id}/${view.toLowerCase()}.jpg is not a complete JPEG.`);
+        }
+        frames.set(`${id}/${view}`, image);
+      }
+    }
+  } catch (error) {
+    throw new Error('Benchmark frames are unavailable. Run python benchmark/generate.py. ' + error.message);
+  }
+  return (id, view) => frames.get(`${id}/${view}`);
+}
+
+export async function runCase(caseInfo, decide, mode, loadFrame = readFrame) {
   const started = performance.now();
   const frames = [];
   const decisions = [];
@@ -65,7 +87,7 @@ export async function runCase(caseInfo, decide, mode) {
   const question = `What digit is printed on the ${caseInfo.target}? Reply with one digit if clearly visible. Format the citation observation as “<color> <shape>: <digit>” using the visible tile. If you cannot establish the digit, seek another view if allowed or report uncertainty.`;
 
   async function capture(view) {
-    const image = await readFile(new URL(`./frames/${caseInfo.id}/${view.toLowerCase()}.jpg`, import.meta.url));
+    const image = await loadFrame(caseInfo.id, view);
     frames.push({ id: frames.length + 1, view, image: 'data:image/jpeg;base64,' + image.toString('base64') });
   }
 
@@ -157,6 +179,7 @@ function summarize(results, prices) {
 export async function benchmark(apiKey, model, fetcher, options = {}) {
   const { modes: selectedModes = modes, prices = null } = options;
   const { cases, version, seed, coordinates } = JSON.parse(await readFile(new URL('./cases.json', import.meta.url), 'utf8'));
+  const loadFrame = options.loadFrame ?? await loadFrames(cases, selectedModes);
   const server = makeServer({ apiKey, model, fetcher });
   const comparisons = {};
   try {
@@ -177,7 +200,7 @@ export async function benchmark(apiKey, model, fetcher, options = {}) {
     // Run each protocol on the same fixtures with no conversation carried across calls.
     for (const mode of selectedModes) {
       const results = [];
-      for (const caseInfo of cases) results.push(await runCase(caseInfo, decide, mode));
+      for (const caseInfo of cases) results.push(await runCase(caseInfo, decide, mode, loadFrame));
       const categories = [...new Set(cases.map(item => item.category))];
       comparisons[mode] = {
         ...summarize(results, prices),

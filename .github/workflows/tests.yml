@@ -29,3 +29,26 @@ jobs:
           sleep 2
           curl -fsS http://127.0.0.1:4173/api/status
           curl -fsS -o /dev/null http://127.0.0.1:4173/
+
+  benchmark-frames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Generate the benchmark frames and verify the manifest
+        run: |
+          python -m pip install -r benchmark/requirements.txt
+          python benchmark/generate.py
+          git diff --exit-code -- benchmark/cases.json
+      - name: Exercise all protocols with the generated frames
+        env:
+          GLANCEPROOF_TEST_FRAMES: '1'
+        run: node --test test/benchmark.test.mjs
