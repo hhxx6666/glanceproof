@@ -2,7 +2,7 @@
 
 Give a vision assistant a camera it can ask to move. When the first view misses the target, the assistant seeks another view and links its answer to the frame that supports it.
 
-[简体中文](docs/README.zh-CN.md)
+[简体中文](docs/README.zh-CN.md) · [Changelog](CHANGELOG.md)
 
 ![GlanceProof finds a blue die by moving the simulated camera from center to left to right and citing the final frame.](docs/demo.gif)
 
